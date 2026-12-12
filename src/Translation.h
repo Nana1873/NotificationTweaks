@@ -37,6 +37,12 @@ namespace NT::Translation
         std::string centerQuest = "Quests";
         std::string centerSkill = "Skills and level";
         std::string centerShout = "Words of power";
+        std::string align = "Alignment";
+        std::string alignAuto = "Auto";
+        std::string alignLeft = "Left";
+        std::string alignCenter = "Center";
+        std::string alignRight = "Right";
+        std::string alignTip = "Auto: follows where the lines are placed in the layout editor (left third left, right third right, else centered).";
         std::string newestOnTop = "Newest line on top";
         std::string showInMenus = "Show over menus (inventory, map ...)";
         std::string showInMenusTip = "Off: while the inventory, map or another full-screen menu is open, notifications wait and appear when it closes.";

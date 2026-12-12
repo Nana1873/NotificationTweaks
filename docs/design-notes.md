@@ -241,10 +241,14 @@ splits arrive 16 to 50 ms apart). Rules are checked in this order:
   once. The topmost frame under the mouse takes a gesture (center boxes
   above the lines), so one notch never changes two things. Arrow keys
   move the last clicked frame one pixel (Shift: ten); the window takes no
-  keyboard navigation for that. The lines' alignment follows the block's
-  center (left third left, right third right, else centered), so the
-  block grows away from the nearer screen edge; there is no separate
-  alignment setting in the UI. The window pauses the game, so nothing
+  keyboard navigation for that. With alignment "Auto" (default,
+  `AutoAlign=1`) the lines' alignment follows the block's center (left
+  third left, right third right, else centered), so the block grows away
+  from the nearer screen edge. Players asked for manual control back, so
+  a combo (Display page and editor window) can also fix left, centered or
+  right; dragging then keeps it. Switching keeps the block's region
+  (MaxWidth wide from its left edge) in place and only moves the anchor
+  inside it, since the menu does not know the current block width. The window pauses the game, so nothing
   that needs the HUD to run (a sample popup) can be shown there; an
   earlier preview button was dropped for that reason.
 

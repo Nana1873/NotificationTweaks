@@ -124,8 +124,20 @@ namespace
         }
     }
 
-    // Small window of the layout editor: hint and Done. The lines' alignment
-    // follows where the block is placed (Overlay).
+    // Alignment of the lines: Auto (follows where the block is placed in the
+    // layout editor) or fixed left, centered or right.
+    void RenderAlignCombo(const char* a_id)
+    {
+        const auto& t = NT::Translation::S();
+        const auto& s = NT::Config();
+        int         index = s.autoAlign ? 0 : static_cast<int>(s.align) + 1;
+        if (Combo(t.align, a_id, index, { &t.alignAuto, &t.alignLeft, &t.alignCenter, &t.alignRight })) {
+            NT::SetAlignment(index == 0, static_cast<NT::Align>(std::max(index - 1, 0)));
+        }
+        Tooltip(t.alignTip);
+    }
+
+    // Small window of the layout editor: hint, alignment and Done.
     void __stdcall RenderPositionWindow()
     {
         const auto& t = NT::Translation::S();
@@ -136,6 +148,7 @@ namespace
                 // No keyboard navigation: the arrow keys move the selected frame.
                 ImGuiMCP::ImGuiWindowFlags_AlwaysAutoResize | ImGuiMCP::ImGuiWindowFlags_NoCollapse | ImGuiMCP::ImGuiWindowFlags_NoNav)) {
             ImGuiMCP::TextUnformatted(t.posWindowHint.c_str());
+            RenderAlignCombo("##palign");
             if (ImGuiMCP::Button((t.done + "##posdone").c_str())) {
                 open = false;
             }
@@ -177,6 +190,7 @@ namespace
         // (show over menus, background, fades) that sat in a collapsed
         // "Advanced" section.
         ImGuiMCP::SeparatorText(t.headLayout.c_str());
+        RenderAlignCombo("##align");
         Commit(ImGuiMCP::Checkbox((t.newestOnTop + "##newest").c_str(), &s.newestOnTop));
         PercentSlider(t.maxWidth, "##maxwidth", s.maxWidth, NT::Limits::kMaxWidth);
         ImGuiMCP::SliderInt((t.maxVisible + "##maxvisible").c_str(), &s.maxVisible, NT::Limits::kMaxVisible.min, NT::Limits::kMaxVisible.max, "%d", kClamp);

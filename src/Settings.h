@@ -12,6 +12,12 @@ namespace NT
         kRight = 2
     };
 
+    // Share of a block's width between its left edge and the anchor of a_align.
+    inline float AnchorShare(Align a_align)
+    {
+        return a_align == Align::kCenter ? 0.5F : a_align == Align::kRight ? 1.0F : 0.0F;
+    }
+
     enum class TextEffect : int
     {
         kNone = 0,
@@ -91,6 +97,7 @@ namespace NT
         float posX = 0.014F;
         float posY = 0.023F;
         Align align = Align::kLeft;
+        bool  autoAlign = true;  // true: the layout editor sets align from where the block is placed (thirds of the screen)
         bool  newestOnTop = true;
         float maxWidth = 0.45F;  // fraction of the screen width; longer lines wrap
         int   maxVisible = 6;
@@ -155,6 +162,12 @@ namespace NT
     // Menu reset: display style and timing back to defaults; the switch,
     // logging and the compatibility rules stay. Saves.
     void ResetDisplaySettings();
+
+    // Menu: Auto (a_auto) or a fixed alignment. The block's region (MaxWidth
+    // wide) stays where it is, so a switch never pushes the lines off screen;
+    // Auto picks the alignment by the region's center like the layout editor.
+    // Saves.
+    void SetAlignment(bool a_auto, Align a_align);
 
     // Any thread: a copy of the capture values as last loaded or saved.
     CaptureSettings CaptureConfig();
