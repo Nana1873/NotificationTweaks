@@ -6,6 +6,7 @@
 #include "B612.h"
 #include "Markup.h"
 #include "Merge.h"
+#include "Settings.h"
 #include "SwfFont.h"
 #include "Text.h"
 
@@ -280,6 +281,26 @@ namespace
         const std::vector<Item> all{ { .before = "", .after = "", .callback = "" } };
         CHECK(FindMatch(all, "anything") == &all[0]);
     }
+
+    // Switching the alignment in the menu: the region keeps its place and
+    // stays on screen.
+    void TestAlignment()
+    {
+        using NT::Align;
+        const auto same = [](float a_a, float a_b) { return std::abs(a_a - a_b) < 0.0001F; };
+        CHECK(same(NT::RegionLeft(0.014F, Align::kLeft, 0.45F), 0.014F));
+        CHECK(same(NT::RegionLeft(0.5F, Align::kCenter, 0.4F), 0.3F));
+        CHECK(same(NT::RegionLeft(0.98F, Align::kRight, 0.45F), 0.53F));
+        // Anchored closer to the edge than the region is wide: without the
+        // clamp a switch to centered put half the lines off screen.
+        CHECK(same(NT::RegionLeft(0.8F, Align::kLeft, 0.45F), 0.55F));
+        CHECK(same(NT::RegionLeft(0.2F, Align::kRight, 0.45F), 0.0F));
+        CHECK(same(NT::RegionLeft(0.5F, Align::kLeft, 1.0F), 0.0F));
+
+        CHECK(NT::AutoAlignFor(0.2F) == Align::kLeft);
+        CHECK(NT::AutoAlignFor(0.5F) == Align::kCenter);
+        CHECK(NT::AutoAlignFor(0.8F) == Align::kRight);
+    }
 }
 
 int main()
@@ -290,6 +311,7 @@ int main()
     TestMerge();
     TestSwfFont();
     TestB612();
+    TestAlignment();
     std::cout << std::format("[tests] {} passed, {} failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

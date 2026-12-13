@@ -248,7 +248,9 @@ splits arrive 16 to 50 ms apart). Rules are checked in this order:
   a combo (Display page and editor window) can also fix left, centered or
   right; dragging then keeps it. Switching keeps the block's region
   (MaxWidth wide from its left edge) in place and only moves the anchor
-  inside it, since the menu does not know the current block width. The window pauses the game, so nothing
+  inside it, since the menu does not know the current block width. A region
+  that reaches past a screen edge is moved onto the screen first, so the
+  new anchor never leaves half the lines outside. The window pauses the game, so nothing
   that needs the HUD to run (a sample popup) can be shown there; an
   earlier preview button was dropped for that reason.
 

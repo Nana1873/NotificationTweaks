@@ -532,8 +532,7 @@ namespace
     void PlaceLines(NT::Settings& a_settings, float a_left, float a_top, float a_width, ImVec2 a_screen)
     {
         if (a_settings.autoAlign) {
-            const float center = a_left + a_width * 0.5F;
-            a_settings.align = center < a_screen.x / 3.0F ? NT::Align::kLeft : center > a_screen.x * 2.0F / 3.0F ? NT::Align::kRight : NT::Align::kCenter;
+            a_settings.align = NT::AutoAlignFor((a_left + a_width * 0.5F) / a_screen.x);
         }
         a_settings.posX = std::clamp((a_left - AlignOffset(a_settings.align, a_width)) / a_screen.x, NT::Limits::kPos.min, NT::Limits::kPos.max);
         a_settings.posY = std::clamp(a_top / a_screen.y, NT::Limits::kPos.min, NT::Limits::kPos.max);

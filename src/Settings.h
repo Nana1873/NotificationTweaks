@@ -18,6 +18,21 @@ namespace NT
         return a_align == Align::kCenter ? 0.5F : a_align == Align::kRight ? 1.0F : 0.0F;
     }
 
+    // Left edge of the block's region (a_maxWidth wide, both as fractions of
+    // the screen width) for an anchor at a_posX, moved fully onto the screen:
+    // short lines can be anchored closer to an edge than the region is wide.
+    inline float RegionLeft(float a_posX, Align a_align, float a_maxWidth)
+    {
+        return std::clamp(a_posX - AnchorShare(a_align) * a_maxWidth, 0.0F, std::max(0.0F, 1.0F - a_maxWidth));
+    }
+
+    // The alignment "Auto" picks for a block by its center: left third left,
+    // right third right, else centered.
+    inline Align AutoAlignFor(float a_center)
+    {
+        return a_center < 1.0F / 3.0F ? Align::kLeft : a_center > 2.0F / 3.0F ? Align::kRight : Align::kCenter;
+    }
+
     enum class TextEffect : int
     {
         kNone = 0,
