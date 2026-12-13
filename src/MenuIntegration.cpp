@@ -132,7 +132,7 @@ namespace
         const auto& s = NT::Config();
         int         index = s.autoAlign ? 0 : static_cast<int>(s.align) + 1;
         if (Combo(t.align, a_id, index, { &t.alignAuto, &t.alignLeft, &t.alignCenter, &t.alignRight })) {
-            NT::SetAlignment(index == 0, static_cast<NT::Align>(std::max(index - 1, 0)));
+            NT::SetAlignment(index == 0, static_cast<NT::Align>(std::max(index - 1, 0)), NT::Overlay::BlockWidth());
         }
         Tooltip(t.alignTip);
     }

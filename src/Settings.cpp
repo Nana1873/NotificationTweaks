@@ -330,18 +330,13 @@ namespace NT
         SaveSettings();
     }
 
-    void SetAlignment(bool a_auto, Align a_align)
+    void SetAlignment(bool a_auto, Align a_align, float a_blockWidth)
     {
-        auto&       s = g_settings;
-        const float left = RegionLeft(s.posX, s.align, s.maxWidth);
-        if (a_auto) {
-            a_align = AutoAlignFor(left + s.maxWidth * 0.5F);
-        }
-        s.autoAlign = a_auto;
-        if (a_align != s.align) {  // the same alignment keeps the exact place
-            s.align = a_align;
-            s.posX = std::clamp(left + AnchorShare(a_align) * s.maxWidth, Limits::kPos.min, Limits::kPos.max);
-        }
+        auto&      s = g_settings;
+        const auto to = SwitchAlignment({ s.posX, s.align, s.autoAlign }, a_auto, a_align, a_blockWidth);
+        s.posX = to.posX;
+        s.align = to.align;
+        s.autoAlign = to.autoAlign;
         SaveSettings();
     }
 

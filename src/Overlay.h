@@ -14,6 +14,11 @@ namespace NT::Overlay
     void SetPositioning(bool a_on);
     bool IsPositioning();
 
+    // Width of the lines' block as a fraction of the screen width: as shown
+    // in the layout editor, else that of the sample lines. Only from a menu
+    // render callback (uses ImGui).
+    float BlockWidth();
+
     // Font names of the framework's ImGui atlas, for the menu's font list.
     std::vector<std::string> FontNames();
 

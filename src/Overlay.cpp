@@ -43,6 +43,7 @@ namespace
     ImVec2                 g_grabLines{ 0.0F, 0.0F };  // left edge and top of the lines' block at grab, screen pixels
     NT::CenterPlacement    g_grabPlace;                 // the group's placement at grab
     double                 g_saveAt = 0.0;              // pending save (wheel, arrows), ImGui time; 0 = none
+    float                  g_editorWidth = 0.0F;        // the lines' frame as last shown, fraction of the screen width; 0 = not yet
 
     ImGuiMCP::ImU32 Rgba(const ImGuiMCP::ImVec4& a_rgb, float a_alpha)
     {
@@ -460,6 +461,17 @@ namespace
         float             maxWidth;
     };
 
+    Metrics MetricsFor(const NT::Settings& a_settings, ImVec2 a_screen)
+    {
+        const float scale = a_screen.y > 0.0F ? a_screen.y / NT::kReferenceHeight : 1.0F;
+        Metrics     metrics;
+        metrics.font = ResolveFont();
+        metrics.size = a_settings.fontSize * scale;
+        metrics.lineHeight = metrics.size + a_settings.lineSpacing * scale;
+        metrics.maxWidth = std::max(50.0F, a_settings.maxWidth * a_screen.x);
+        return metrics;
+    }
+
     // Horizontal shift that turns the anchor into the left edge of a line
     // (or block) a_width wide.
     float AlignOffset(NT::Align a_align, float a_width)
@@ -503,13 +515,27 @@ namespace
         return blocks;
     }
 
-    void DrawBlocks(ImGuiMCP::ImDrawList* a_list, const std::vector<Block>& a_blocks, ImVec2 a_anchor, const Metrics& a_metrics,
-        const NT::Settings& a_settings)
+    // The widest line (screen pixels), at least a small box to grab.
+    float FrameWidth(const std::vector<Block>& a_blocks)
+    {
+        float width = kDragMinWidth;
+        for (const auto& block : a_blocks) {
+            for (const auto& line : block.lines) {
+                width = std::max(width, line.width);
+            }
+        }
+        return width;
+    }
+
+    // A line that would reach past a screen edge (anchored near the edge it
+    // grows towards, or MaxWidth raised later) is moved onto the screen.
+    void DrawBlocks(ImGuiMCP::ImDrawList* a_list, const std::vector<Block>& a_blocks, ImVec2 a_anchor, float a_screenWidth,
+        const Metrics& a_metrics, const NT::Settings& a_settings)
     {
         float y = a_anchor.y;
         for (const auto& block : a_blocks) {
             for (const auto& line : block.lines) {
-                const float x = a_anchor.x + AlignOffset(a_settings.align, line.width);
+                const float x = NT::KeepOnScreen(a_anchor.x + AlignOffset(a_settings.align, line.width), line.width, a_screenWidth);
                 if (a_settings.backgroundAlpha > 0.0F && block.alpha > 0.0F) {
                     const float pad = a_metrics.size * 0.25F;
                     ImGuiMCP::ImDrawListManager::AddRectFilled(a_list, { x - pad, y - pad * 0.5F },
@@ -534,7 +560,8 @@ namespace
         if (a_settings.autoAlign) {
             a_settings.align = NT::AutoAlignFor((a_left + a_width * 0.5F) / a_screen.x);
         }
-        a_settings.posX = std::clamp((a_left - AlignOffset(a_settings.align, a_width)) / a_screen.x, NT::Limits::kPos.min, NT::Limits::kPos.max);
+        const float left = NT::KeepOnScreen(a_left, a_width, a_screen.x);
+        a_settings.posX = std::clamp((left - AlignOffset(a_settings.align, a_width)) / a_screen.x, NT::Limits::kPos.min, NT::Limits::kPos.max);
         a_settings.posY = std::clamp(a_top / a_screen.y, NT::Limits::kPos.min, NT::Limits::kPos.max);
     }
 
@@ -557,18 +584,16 @@ namespace
     void HandleLayoutEditor(ImGuiMCP::ImDrawList* a_list, const std::vector<Block>& a_blocks, ImVec2 a_anchor, ImVec2 a_screen,
         const Metrics& a_metrics, NT::Settings& a_settings)
     {
-        float blockWidth = 0.0F;
         float blockHeight = 0.0F;
         for (const auto& block : a_blocks) {
-            for (const auto& line : block.lines) {
-                blockWidth = std::max(blockWidth, line.width);
-                blockHeight += a_metrics.lineHeight;
-            }
+            blockHeight += a_metrics.lineHeight * static_cast<float>(block.lines.size());
         }
-        // Lines handle: the block's bounds (at least a small box at the anchor).
-        const float width = std::max(blockWidth, kDragMinWidth);
+        // Lines handle: the block's bounds (at least a small box at the
+        // anchor), kept on screen like the lines themselves.
+        const float width = FrameWidth(a_blocks);
         const float height = std::max(blockHeight, a_metrics.lineHeight);
-        const float left = a_anchor.x + AlignOffset(a_settings.align, width);
+        const float left = NT::KeepOnScreen(a_anchor.x + AlignOffset(a_settings.align, width), width, a_screen.x);
+        g_editorWidth = width / a_screen.x;
         const std::pair<ImVec2, ImVec2> lines{ { left - kDragPadding, a_anchor.y - kDragPadding },
             { left + width + kDragPadding, a_anchor.y + height + kDragPadding } };
 
@@ -616,9 +641,9 @@ namespace
                     if (a_settings.autoAlign) {
                         a_settings.align = defaults.align;
                     } else {
-                        // Fixed alignment: the default region (MaxWidth wide from the
-                        // default left edge), anchored as the player chose.
-                        a_settings.posX = std::clamp(defaults.posX + NT::AnchorShare(a_settings.align) * a_settings.maxWidth,
+                        // Fixed alignment: the block at the default left edge,
+                        // anchored as the player chose.
+                        a_settings.posX = std::clamp(defaults.posX + NT::AnchorShare(a_settings.align) * width / a_screen.x,
                             NT::Limits::kPos.min, NT::Limits::kPos.max);
                     }
                 }
@@ -731,17 +756,12 @@ namespace
         const auto  entries = Tick(dt, s);
 
         const auto  screen = io->DisplaySize;
-        const float scale = screen.y > 0.0F ? screen.y / NT::kReferenceHeight : 1.0F;
-        Metrics     metrics;
-        metrics.font = ResolveFont();
-        metrics.size = s.fontSize * scale;
-        metrics.lineHeight = metrics.size + s.lineSpacing * scale;
-        metrics.maxWidth = std::max(50.0F, s.maxWidth * screen.x);
+        const auto  metrics = MetricsFor(s, screen);
 
         const auto   blocks = BuildBlocks(entries, positioning, metrics, s);
         const ImVec2 anchor{ s.posX * screen.x, s.posY * screen.y };
         auto*        list = ImGuiMCP::GetBackgroundDrawList();
-        DrawBlocks(list, blocks, anchor, metrics, s);
+        DrawBlocks(list, blocks, anchor, screen.x, metrics, s);
 
         if (positioning) {
             HandleLayoutEditor(list, blocks, anchor, screen, metrics, s);
@@ -766,6 +786,7 @@ namespace NT::Overlay
     void SetPositioning(bool a_on)
     {
         g_positioning = a_on;
+        g_editorWidth = 0.0F;
         if (!a_on) {
             g_dragTarget = Target::kNone;
             g_saveAt = 0.0;  // the caller saves when the editor closes
@@ -776,6 +797,20 @@ namespace NT::Overlay
     bool IsPositioning()
     {
         return g_positioning.load();
+    }
+
+    float BlockWidth()
+    {
+        if (g_positioning.load() && g_editorWidth > 0.0F) {
+            return g_editorWidth;
+        }
+        const auto& s = NT::Config();
+        const auto* io = ImGuiMCP::GetIO();
+        if (!io || io->DisplaySize.x <= 0.0F) {
+            return s.maxWidth;
+        }
+        const auto screen = io->DisplaySize;
+        return FrameWidth(BuildBlocks({}, true, MetricsFor(s, screen), s)) / screen.x;
     }
 
     bool MissingGlyphs()

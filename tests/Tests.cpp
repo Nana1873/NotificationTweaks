@@ -282,24 +282,46 @@ namespace
         CHECK(FindMatch(all, "anything") == &all[0]);
     }
 
-    // Switching the alignment in the menu: the region keeps its place and
+    // Switching the alignment in the menu: the block keeps its place and
     // stays on screen.
     void TestAlignment()
     {
         using NT::Align;
         const auto same = [](float a_a, float a_b) { return std::abs(a_a - a_b) < 0.0001F; };
-        CHECK(same(NT::RegionLeft(0.014F, Align::kLeft, 0.45F), 0.014F));
-        CHECK(same(NT::RegionLeft(0.5F, Align::kCenter, 0.4F), 0.3F));
-        CHECK(same(NT::RegionLeft(0.98F, Align::kRight, 0.45F), 0.53F));
-        // Anchored closer to the edge than the region is wide: without the
-        // clamp a switch to centered put half the lines off screen.
-        CHECK(same(NT::RegionLeft(0.8F, Align::kLeft, 0.45F), 0.55F));
-        CHECK(same(NT::RegionLeft(0.2F, Align::kRight, 0.45F), 0.0F));
-        CHECK(same(NT::RegionLeft(0.5F, Align::kLeft, 1.0F), 0.0F));
+        CHECK(same(NT::AnchoredLeft(0.014F, Align::kLeft, 0.45F), 0.014F));
+        CHECK(same(NT::AnchoredLeft(0.5F, Align::kCenter, 0.4F), 0.3F));
+        CHECK(same(NT::AnchoredLeft(0.98F, Align::kRight, 0.45F), 0.53F));
+        // Anchored closer to the edge than the block is wide.
+        CHECK(same(NT::AnchoredLeft(0.8F, Align::kLeft, 0.45F), 0.55F));
+        CHECK(same(NT::AnchoredLeft(0.2F, Align::kRight, 0.45F), 0.0F));
+        CHECK(same(NT::AnchoredLeft(0.5F, Align::kLeft, 1.0F), 0.0F));
 
         CHECK(NT::AutoAlignFor(0.2F) == Align::kLeft);
         CHECK(NT::AutoAlignFor(0.5F) == Align::kCenter);
         CHECK(NT::AutoAlignFor(0.8F) == Align::kRight);
+
+        // Lines near an edge are drawn on screen, all others where they were.
+        CHECK(NT::KeepOnScreen(-200.0F, 300.0F, 1920.0F) == 0.0F);
+        CHECK(NT::KeepOnScreen(1800.0F, 300.0F, 1920.0F) == 1620.0F);
+        CHECK(NT::KeepOnScreen(26.88F, 300.0F, 1920.0F) == 26.88F);
+        CHECK(NT::KeepOnScreen(50.0F, 2000.0F, 1920.0F) == 0.0F);
+
+        const auto is = [&](const NT::Anchor& a_anchor, float a_posX, Align a_align, bool a_auto) {
+            return same(a_anchor.posX, a_posX) && a_anchor.align == a_align && a_anchor.autoAlign == a_auto;
+        };
+        using NT::SwitchAlignment;
+        // Auto picked again: nothing moves.
+        CHECK(is(SwitchAlignment({ 0.15F, Align::kLeft, true }, true, Align::kLeft, 0.15F), 0.15F, Align::kLeft, true));
+        // The block stays in place: left edge at 0.3, 0.2 wide, there and back.
+        CHECK(is(SwitchAlignment({ 0.3F, Align::kLeft, true }, false, Align::kCenter, 0.2F), 0.4F, Align::kCenter, false));
+        CHECK(is(SwitchAlignment({ 0.4F, Align::kCenter, false }, false, Align::kRight, 0.2F), 0.5F, Align::kRight, false));
+        CHECK(is(SwitchAlignment({ 0.5F, Align::kRight, false }, false, Align::kLeft, 0.2F), 0.3F, Align::kLeft, false));
+        CHECK(is(SwitchAlignment({ 0.15F, Align::kLeft, true }, false, Align::kLeft, 0.15F), 0.15F, Align::kLeft, false));
+        // Auto picks by the block's center.
+        CHECK(is(SwitchAlignment({ 0.164F, Align::kRight, false }, true, Align::kLeft, 0.15F), 0.014F, Align::kLeft, true));
+        CHECK(is(SwitchAlignment({ 0.8F, Align::kLeft, false }, true, Align::kLeft, 0.15F), 0.95F, Align::kRight, true));
+        // A block reaching past the edge is drawn moved onto the screen and switches from there.
+        CHECK(is(SwitchAlignment({ 0.95F, Align::kLeft, false }, false, Align::kCenter, 0.2F), 0.9F, Align::kCenter, false));
     }
 }
 

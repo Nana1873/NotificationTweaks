@@ -246,11 +246,12 @@ splits arrive 16 to 50 ms apart). Rules are checked in this order:
   third left, right third right, else centered), so the block grows away
   from the nearer screen edge. Players asked for manual control back, so
   a combo (Display page and editor window) can also fix left, centered or
-  right; dragging then keeps it. Switching keeps the block's region
-  (MaxWidth wide from its left edge) in place and only moves the anchor
-  inside it, since the menu does not know the current block width. A region
-  that reaches past a screen edge is moved onto the screen first, so the
-  new anchor never leaves half the lines outside. The window pauses the game, so nothing
+  right; dragging then keeps it. Switching leaves the block (the sample
+  lines outside the editor) in place and only moves the anchor inside it;
+  picking Auto again changes nothing. A line that would reach past a side
+  edge (right-aligned close to the left edge, MaxWidth raised later) is
+  drawn moved onto the screen; the saved place stays.
+  The window pauses the game, so nothing
   that needs the HUD to run (a sample popup) can be shown there; an
   earlier preview button was dropped for that reason.
 
