@@ -11,8 +11,9 @@ plugins put in the top left corner) and draws them itself through
   after another.
 - **Free placement:** a layout editor ("Edit layout..." on the Display
   page) to drag the block anywhere on screen, arrow keys for single
-  pixels. The alignment follows the place: left third left-aligned, right
-  third right-aligned, centered in between.
+  pixels. Alignment "Auto" follows the place (left third left-aligned,
+  right third right-aligned, centered in between); left, centered or
+  right can also be fixed on the Display page or in the editor.
 - **Center notifications:** location popups (also from Dynamic Location
   Pop-ups), quest updates, skill increases and words of power keep their
   Vanilla look but can each get their own place and size in the same

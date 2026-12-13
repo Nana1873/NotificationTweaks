@@ -12,6 +12,58 @@ namespace NT
         kRight = 2
     };
 
+    // Share of a block's width between its left edge and the anchor of a_align.
+    inline float AnchorShare(Align a_align)
+    {
+        return a_align == Align::kCenter ? 0.5F : a_align == Align::kRight ? 1.0F : 0.0F;
+    }
+
+    // a_left moved so that something a_width wide stays on a screen a_screen
+    // wide; wider than the screen, it starts at the left edge.
+    inline float KeepOnScreen(float a_left, float a_width, float a_screen = 1.0F)
+    {
+        return std::clamp(a_left, 0.0F, std::max(0.0F, a_screen - a_width));
+    }
+
+    // Left edge of something a_width wide (both as fractions of the screen
+    // width) anchored at a_posX, moved fully onto the screen.
+    inline float AnchoredLeft(float a_posX, Align a_align, float a_width)
+    {
+        return KeepOnScreen(a_posX - AnchorShare(a_align) * a_width, a_width);
+    }
+
+    // The alignment "Auto" picks for a block by its center: left third left,
+    // right third right, else centered.
+    inline Align AutoAlignFor(float a_center)
+    {
+        return a_center < 1.0F / 3.0F ? Align::kLeft : a_center > 2.0F / 3.0F ? Align::kRight : Align::kCenter;
+    }
+
+    // Where the lines are anchored (Settings::posX, align, autoAlign).
+    struct Anchor
+    {
+        float posX;
+        Align align;
+        bool  autoAlign;
+    };
+
+    // The menu's alignment choice: Auto (a_auto, picks by the block's center
+    // like the layout editor) or fixed a_align. The block (a_blockWidth wide)
+    // stays in place, only the anchor moves inside it. Choosing what is
+    // already set changes nothing.
+    inline Anchor SwitchAlignment(const Anchor& a_from, bool a_auto, Align a_align, float a_blockWidth)
+    {
+        if (a_auto && a_from.autoAlign) {
+            return a_from;
+        }
+        const float left = AnchoredLeft(a_from.posX, a_from.align, a_blockWidth);
+        const Align align = a_auto ? AutoAlignFor(left + a_blockWidth * 0.5F) : a_align;
+        if (align == a_from.align) {
+            return { a_from.posX, align, a_auto };
+        }
+        return { std::clamp(left + AnchorShare(align) * a_blockWidth, 0.0F, 1.0F), align, a_auto };
+    }
+
     enum class TextEffect : int
     {
         kNone = 0,
@@ -91,6 +143,7 @@ namespace NT
         float posX = 0.014F;
         float posY = 0.023F;
         Align align = Align::kLeft;
+        bool  autoAlign = true;  // true: the layout editor sets align from where the block is placed (thirds of the screen)
         bool  newestOnTop = true;
         float maxWidth = 0.45F;  // fraction of the screen width; longer lines wrap
         int   maxVisible = 6;
@@ -155,6 +208,10 @@ namespace NT
     // Menu reset: display style and timing back to defaults; the switch,
     // logging and the compatibility rules stay. Saves.
     void ResetDisplaySettings();
+
+    // Menu: Auto (a_auto) or a fixed alignment, see SwitchAlignment.
+    // a_blockWidth: the lines' width as a fraction of the screen width. Saves.
+    void SetAlignment(bool a_auto, Align a_align, float a_blockWidth);
 
     // Any thread: a copy of the capture values as last loaded or saved.
     CaptureSettings CaptureConfig();

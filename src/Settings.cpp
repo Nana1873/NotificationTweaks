@@ -201,6 +201,7 @@ namespace NT
         s.posX = ReadFloat("Layout", "PosX", d.posX, Limits::kPos, path);
         s.posY = ReadFloat("Layout", "PosY", d.posY, Limits::kPos, path);
         s.align = static_cast<Align>(ReadInt("Layout", "Align", static_cast<int>(d.align), { 0, 2 }, path));
+        s.autoAlign = ReadBool("Layout", "AutoAlign", d.autoAlign, path);
         s.newestOnTop = ReadBool("Layout", "NewestOnTop", d.newestOnTop, path);
         s.maxWidth = ReadFloat("Layout", "MaxWidth", d.maxWidth, Limits::kMaxWidth, path);
         s.maxVisible = ReadInt("Layout", "MaxVisible", d.maxVisible, Limits::kMaxVisible, path);
@@ -264,6 +265,7 @@ namespace NT
             { "General", { { "Enabled", b(s.enabled) }, { "VerboseLog", b(s.verboseLog) } } },
             { "Layout",
                 { { "PosX", f(s.posX) }, { "PosY", f(s.posY) }, { "Align", std::to_string(static_cast<int>(s.align)) },
+                    { "AutoAlign", b(s.autoAlign) },
                     { "NewestOnTop", b(s.newestOnTop) }, { "MaxWidth", f(s.maxWidth) }, { "MaxVisible", std::to_string(s.maxVisible) },
                     { "ShowInMenus", b(s.showInMenus) }, { "ShowOverJournal", b(s.showOverJournal) } } },
             { "Style",
@@ -323,7 +325,18 @@ namespace NT
         s.posX = keep.posX;
         s.posY = keep.posY;
         s.align = keep.align;
+        s.autoAlign = keep.autoAlign;
         s.center = keep.center;
+        SaveSettings();
+    }
+
+    void SetAlignment(bool a_auto, Align a_align, float a_blockWidth)
+    {
+        auto&      s = g_settings;
+        const auto to = SwitchAlignment({ s.posX, s.align, s.autoAlign }, a_auto, a_align, a_blockWidth);
+        s.posX = to.posX;
+        s.align = to.align;
+        s.autoAlign = to.autoAlign;
         SaveSettings();
     }
 
